@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flex store — أداء الجيم.. هيبة الشارع</title>
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
+  <link href="[https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap](https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap)" rel="stylesheet" />
+  <script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
+  <style>
+    :root {
+      --bg: #0a0b0c;
+      --bg-2: #101214;
+      --surface: #14171a;
+      --surface-2: #1b1f24;
+      --border: #252a30;
+      --text: #f5f7f8;
+      --muted: #98a2ad;
+      --accent: #c8ff00;
+      --accent-ink: #0a0b0c;
+      --accent-soft: rgba(200, 255, 0, 0.12);
+      --danger: #ff4d4f;
+      --ok: #22c55e;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --grid-line: rgba(255, 255, 255, 0.03);
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f7f4;
+      --bg-2: #edf0e9;
+      --surface: #ffffff;
+      --surface-2: #f1f3ee;
+      --border: #dce0d8;
+      --text: #101316;
+      --muted: #5b646d;
+      --accent: #a7e600;
+      --accent-ink: #0a0b0c;
+      --accent-soft: rgba(167, 230, 0, 0.16);
+      --shadow: 0 14px 36px rgba(16, 19, 22, 0.09);
+      --grid-line: rgba(0, 0, 0, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 40px 40px;
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .hidden { display: none !important; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+
+    /* Announcement bar */
+    .announcement {
+      background: var(--accent);
+      color: var(--accent-ink);
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.84rem;
+      padding: 7px 14px;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1.28rem;
+      font-weight: 900;
+      direction: ltr;
+      flex-shrink: 0;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+    }
+    .nav-cats {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-cats::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+    .cat-btn:hover { color: var(--text); background: var(--surface-2); }
+    .cat-btn.active { color: var(--accent-ink); background: var(--accent); }
+
+    .header-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0 12px;
+      height: 36px;
+      width: 195px;
+    }
+    .search-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 0.84rem;
+    }
+    .h-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+    .h-btn:hover { border-color: var(--accent); }
+    .cart-btn {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+      font-weight: 900;
+      position: relative;
+    }
+    .cart-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent-ink);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    /* Mobile search row */
+    .mobile-subbar { display: none; padding: 0 14px 10px; gap: 8px; flex-direction: column; }
+
+    /* Hero */
+    .hero {
+      padding: 44px 0 36px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      direction: ltr;
+    }
+    [data-theme="light"] .eyebrow { color: #547500; border-color: #7ea600; }
+    .hero-title {
+      font-size: clamp(2.3rem, 5.2vw, 4.1rem);
+      font-weight: 900;
+      line-height: 1.12;
+      margin-top: 16px;
+    }
+    .hero-title .hl { color: var(--accent); }
+    [data-theme="light"] .hero-title .hl { color: #678d00; }
+    .hero-sub {
+      color: var(--muted);
+      font-size: 1.02rem;
+      margin-top: 14px;
+      max-width: 530px;
+    }
+    .hero-ctas { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.16s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .btn-sm { padding: 7px 13px; font-size: 0.82rem; border-radius: 10px; }
+    .hero-stats {
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .stat-title { font-weight: 900; font-size: 0.96rem; }
+    .stat-sub { color: var(--muted); font-size: 0.78rem; }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hero-card-top, .hero-card-bot { display: flex; justify-content: space-between; align-items: center; }
+    .pill-dark {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      direction: ltr;
+    }
+    .pill-lime {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      border: 1px solid rgba(200,255,0,0.45);
+      background: var(--accent-soft);
+      color: var(--accent);
+      direction: ltr;
+    }
+    [data-theme="light"] .pill-lime { color: #547500; border-color: #7ea600; }
+    .hero-pieces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: center; padding: 14px 4px; }
+    .hero-pieces svg { width: 100%; height: auto; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.28)); }
+
+    /* Products Section */
+    .section { padding: 34px 0 60px; }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .section-title { font-size: 1.65rem; font-weight: 900; }
+    .section-sub { color: var(--muted); font-size: 0.9rem; }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 18px;
+    }
+    .p-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .p-card:hover { transform: translateY(-3px); border-color: rgba(200,255,0,0.45); }
+    .p-media {
+      position: relative;
+      aspect-ratio: 1 / 1.02;
+      background: var(--bg-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .p-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s ease; }
+    .p-card:hover .p-media img { transform: scale(1.03); }
+    .p-media svg { width: 70%; height: 70%; }
+    .p-badge {
+      position: absolute;
+      top: 12px;
+      inset-inline-start: 12px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .p-stock-out {
+      position: absolute;
+      top: 12px;
+      inset-inline-end: 12px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .p-body { padding: 15px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .p-cat { color: var(--muted); font-size: 0.76rem; font-weight: 700; }
+    .p-title { font-size: 1.03rem; font-weight: 800; cursor: pointer; line-height: 1.3; }
+    .p-price-row { display: flex; align-items: baseline; gap: 8px; }
+    .p-price { font-size: 1.15rem; font-weight: 900; color: var(--accent); }
+    [data-theme="light"] .p-price { color: #5c7d00; }
+    .p-old { font-size: 0.85rem; color: var(--muted); text-decoration: line-through; }
+
+    .opt-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .swatch {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      padding: 0;
+      position: relative;
+      transition: transform 0.12s;
+    }
+    .swatch.active { border-color: var(--accent); transform: scale(1.14); box-shadow: 0 0 0 2px var(--bg); }
+    .size-pill {
+      padding: 3px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .size-pill.active { background: var(--text); color: var(--bg); border-color: transparent; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 46px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+    }
+
+    /* Drawer (Cart) */
+    .drawer-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.68);
+      z-index: 70;
+      display: flex;
+      justify-content: flex-end;
+    }
+    [dir="rtl"] .drawer-backdrop { justify-content: flex-start; }
+    .drawer {
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      background: var(--surface);
+      border-inline-start: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+    .drawer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-body { padding: 16px 20px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .drawer-foot { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+
+    .ship-bar {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+    }
+    .progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress > span { display: block; height: 100%; background: var(--accent); transition: width 0.25s ease; }
+
+    .cart-item {
+      display: flex;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+    }
+    .cart-thumb {
+      width: 66px; height: 66px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .cart-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .cart-thumb svg { width: 46px; height: 46px; }
+    .qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .qty-ctrl button {
+      width: 26px; height: 26px;
+      border: none;
+      background: var(--surface);
+      cursor: pointer;
+      font-weight: 900;
+    }
+    .qty-ctrl span { min-width: 26px; text-align: center; font-size: 0.84rem; font-weight: 800; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 2;
+    }
+    .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.83rem; font-weight: 700; color: var(--muted); }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      outline: none;
+      font-size: 0.92rem;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { min-height: 70px; resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    .pay-card {
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+      background: var(--bg-2);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pay-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .pay-info-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Product Detail Layout */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .detail-img {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .detail-img img { width: 100%; height: 100%; object-fit: cover; }
+    .detail-img svg { width: 72%; height: 72%; }
+    .gal-strip { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
+    .gal-thumb {
+      width: 56px; height: 56px;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      background: var(--bg-2);
+    }
+    .gal-thumb.active { border-color: var(--accent); }
+    .gal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Table (Size guide) */
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; }
+    th { color: var(--muted); font-weight: 800; }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 28px 20px;
+      margin-top: 40px;
+    }
+    .footer-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .footer-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.86rem; color: var(--muted); }
+    .footer-links a:hover, .footer-links button:hover { color: var(--text); }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 22px;
+      inset-inline-start: 50%;
+      transform: translateX(-50%);
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+    }
+    [dir="rtl"] .toast-wrap { transform: translateX(50%); }
+    .toast {
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      box-shadow: var(--shadow);
+    }
+    .toast.ok { background: #16a34a; color: #fff; }
+    .toast.err { background: var(--danger); color: #fff; }
+
+    .skeleton {
+      height: 360px;
+      border-radius: 20px;
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite;
+      border: 1px solid var(--border);
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding: 28px 0 24px; }
+      .search-box { display: none; }
+      .nav-cats { display: none; }
+      .mobile-subbar { display: flex; }
+      .hide-sm { display: none; }
+      .header-inner { padding: 10px 14px; }
+      .detail-grid, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .h-btn { padding: 0 9px; font-size: 0.8rem; }
+      .hero-stats { gap: 8px; }
+      .stat-title { font-size: 0.84rem; }
+      .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .p-body { padding: 10px; gap: 7px; }
+      .p-title { font-size: 0.9rem; }
+      .p-price { font-size: 1rem; }
+      .btn-add-card { padding: 8px 10px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="announcementBar" class="announcement">شحن مجاني داخل مصر للطلبات فوق 1500 ج.م - استبدال مرن خلال 14 يوم - خصم 10% بكود FLEX10</div>
+
+  <header class="header">
+    <div class="header-inner">
+      <a href="#top" class="brand" id="brandLogo"><span>FLEX</span><span class="brand-badge">STORE</span></a>
+      <nav class="nav-cats" id="navCatsDesktop"></nav>
+      <div class="header-actions">
+        <div class="search-box">
+          <input type="search" id="searchDesktop" data-i18n-ph="searchPh" placeholder="ابحث عن تيشيرت، هودي..." />
+        </div>
+        <button type="button" class="h-btn hide-sm" id="sizeGuideBtn">📏 <span data-i18n="sizeGuide">المقاسات</span></button>
+        <button type="button" class="h-btn hide-sm" id="myOrdersBtn">🧾 <span data-i18n="myOrders">طلباتي</span></button>
+        <button type="button" class="h-btn" id="langBtn">EN</button>
+        <button type="button" class="h-btn" id="themeBtn" title="تغيير المظهر">☀️</button>
+        <button type="button" class="h-btn cart-btn" id="openCartBtn">
+          🛒 <span class="hide-sm" data-i18n="cart">السلة</span>
+          <span class="cart-count" id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-subbar">
+      <div class="search-box" style="display:flex;width:100%;">
+        <input type="search" id="searchMobile" data-i18n-ph="searchPh" placeholder="ابحث عن تيشيرت، هودي..." />
+      </div>
+      <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;" id="navCatsMobile"></div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="eyebrow">NEW DROP 2026 — HYBRID ATHLETIC STREETWEAR ●</div>
+        <h1 class="hero-title" id="heroTitle">أداء الجيم..<br /><span class="hl">هيبة الشارع</span></h1>
+        <p class="hero-sub" data-i18n="heroSub">
+          في Flex store دمجنا بين قصّات الـ Streetwear الثقيلة وخامات التمرين المرنة علشان تطلع من التمرين على الشارع بنفس الراحة والثبات والشياكة.
+        </p>
+        <div class="hero-ctas">
+          <a href="#productsSection" class="btn btn-primary" data-i18n="shopDrop">تسوق الدروب الجديد ←</a>
+          <button type="button" class="btn" id="browseAthleticBtn" data-i18n="browseAthletic">تصفح الرياضي</button>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="stat-title" data-i18n="stat1T">قطن 260 GSM</div>
+            <div class="stat-sub" data-i18n="stat1S">ثبات عالي للقصّات الواسعة</div>
+          </div>
+          <div>
+            <div class="stat-title" data-i18n="stat2T">خامات Dry-Fit</div>
+            <div class="stat-sub" data-i18n="stat2S">تهوية ومرونة 4-Way Stretch</div>
+          </div>
+          <div>
+            <div class="stat-title" data-i18n="stat3T">شحن كل المحافظات</div>
+            <div class="stat-sub" data-i18n="stat3S">توصيل سريع داخل مصر</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-card-top">
+          <span class="pill-dark">DRY-FIT &amp; HEAVYWEIGHT</span>
+          <span class="pill-lime">DROP 01 / 2026 ●</span>
+        </div>
+        <div class="hero-pieces" id="heroPieces"></div>
+        <div class="hero-card-bot">
+          <span class="pill-dark">FLEX STORE — EGYPT</span>
+          <button type="button" class="btn btn-sm" id="mobileOrdersShortcut" style="font-size:0.76rem;" data-i18n="myOrders">طلباتي</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Products -->
+    <section id="productsSection" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="sectionCatTitle">أحدث الإصدارات</h2>
+          <p class="section-sub" id="productsCountText"></p>
+        </div>
+        <button type="button" class="btn btn-sm" id="sizeGuideBtn2">📏 <span data-i18n="sizeGuide">دليل المقاسات</span></button>
+      </div>
+      <div class="products-grid" id="productsGrid">
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div class="brand"><span>FLEX</span><span class="brand-badge">STORE</span></div>
+        <div style="color:var(--muted);font-size:0.82rem;margin-top:4px;" data-i18n="footerTag">ملابس رياضية و Streetwear — مصر</div>
+      </div>
+      <div class="footer-links">
+        <button type="button" style="background:none;border:none;cursor:pointer;font-weight:700;" id="footerSizeBtn" data-i18n="sizeGuide">المقاسات</button>
+        <button type="button" style="background:none;border:none;cursor:pointer;font-weight:700;" id="footerOrdersBtn" data-i18n="myOrders">طلباتي</button>
+        <a id="footerWaLink" href="#" target="_blank" rel="noopener" class="hidden" style="font-weight:700;" data-i18n="contactWa">تواصل واتساب</a>
+        <a href="admin.html" style="font-weight:700;" data-i18n="adminLink">لوحة التحكم</a>
+      </div>
+      <div style="color:var(--muted);font-size:0.8rem;" dir="ltr">© 2026 Flex store</div>
+    </div>
+  </footer>
+
+  <!-- Cart Drawer -->
+  <div id="cartDrawer" class="drawer-backdrop hidden">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3 style="font-weight:900;" data-i18n="cart">السلة</h3>
+        <button type="button" class="h-btn" data-close="cartDrawer">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="ship-bar" id="freeShipBar"></div>
+        <div id="cartItemsBox" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+      <div class="drawer-foot">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="promoInput" class="input" style="padding:8px 10px;" dir="ltr" data-i18n-ph="promoPh" placeholder="كود الخصم (FLEX10)" />
+          <button type="button" class="btn btn-sm" id="applyPromoBtn" data-i18n="apply">تطبيق</button>
+        </div>
+        <div id="cartTotalsBox" style="display:flex;flex-direction:column;gap:4px;font-size:0.9rem;"></div>
+        <button type="button" class="btn btn-primary" id="openCheckoutBtn" style="width:100%;" data-i18n="checkoutBtn">إتمام الطلب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div id="productModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:780px;">
+      <div class="modal-head">
+        <h3 id="detailHeader" style="font-weight:900;">تفاصيل المنتج</h3>
+        <button type="button" class="h-btn" data-close="productModal">✕</button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkoutModal" class="modal-backdrop hidden">
+    <form id="checkoutForm" class="modal" style="max-width:580px;">
+      <div class="modal-head">
+        <h3 style="font-weight:900;" data-i18n="checkoutTitle">إتمام الطلب</h3>
+        <button type="button" class="h-btn" data-close="checkoutModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="checkoutError" class="hidden" style="background:rgba(255,77,79,0.14);color:#ff4d4f;padding:10px 12px;border-radius:10px;font-weight:700;font-size:0.86rem;"></div>
+        <div class="grid-2">
+          <div class="field">
+            <label data-i18n="fullName">الاسم بالكامل *</label>
+            <input type="text" id="c_name" class="input" required />
+          </div>
+          <div class="field">
+            <label data-i18n="phone">رقم الموبايل *</label>
+            <input type="tel" id="c_phone" class="input" dir="ltr" placeholder="010xxxxxxxx" required />
+          </div>
+        </div>
+        <div class="field">
+          <label data-i18n="gov">المحافظة *</label>
+          <select id="c_gov" class="select" required></select>
+        </div>
+        <div class="field">
+          <label data-i18n="address">العنوان بالتفصيل *</label>
+          <textarea id="c_address" class="textarea" required data-i18n-ph="addressPh" placeholder="الشارع، رقم العمارة، الدور، الشقة، علامة مميزة"></textarea>
+        </div>
+        <div class="field">
+          <label data-i18n="notes">ملاحظات إضافية (اختياري)</label>
+          <input type="text" id="c_notes" class="input" />
+        </div>
+
+        <div class="field">
+          <label data-i18n="payMethod">طريقة الدفع *</label>
+          <div id="paymentOptionsBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <div id="checkoutSummary" style="background:var(--bg-2);border:1px solid var(--border);border-radius:13px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:0.9rem;"></div>
+
+        <button type="submit" id="placeOrderBtn" class="btn btn-primary" style="width:100%;padding:13px;" data-i18n="confirmOrder">تأكيد الطلب الآن</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="successModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-head">
+        <h3 style="font-weight:900;color:var(--ok);" data-i18n="orderSuccessTitle">تم استلام طلبك بنجاح 🎉</h3>
+        <button type="button" class="h-btn" data-close="successModal">✕</button>
+      </div>
+      <div class="modal-body" id="successBody"></div>
+    </div>
+  </div>
+
+  <!-- Size Guide Modal -->
+  <div id="sizeModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-head">
+        <h3 style="font-weight:900;" data-i18n="sizeGuide">دليل المقاسات</h3>
+        <button type="button" class="h-btn" data-close="sizeModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-weight:800;" data-i18n="sizeTops">التيشيرتات والهوديز (سم)</div>
+        <table>
+          <thead><tr><th>المقاس</th><th>العرض</th><th>الطول</th><th>الوزن التقريبي</th></tr></thead>
+          <tbody>
+            <tr><td>S</td><td>52</td><td>69</td><td>55–65 كجم</td></tr>
+            <tr><td>M</td><td>55</td><td>72</td><td>65–75 كجم</td></tr>
+            <tr><td>L</td><td>58</td><td>74</td><td>75–85 كجم</td></tr>
+            <tr><td>XL</td><td>61</td><td>76</td><td>85–95 كجم</td></tr>
+            <tr><td>XXL</td><td>64</td><td>78</td><td>95–110 كجم</td></tr>
+          </tbody>
+        </table>
+        <div style="font-weight:800;margin-top:8px;" data-i18n="sizeBots">البنطلونات والشورتات (سم)</div>
+        <table>
+          <thead><tr><th>المقاس</th><th>الوسط</th><th>طول البنطلون</th></tr></thead>
+          <tbody>
+            <tr><td>S</td><td>72–76</td><td>99</td></tr>
+            <tr><td>M</td><td>78–82</td><td>101</td></tr>
+            <tr><td>L</td><td>84–88</td><td>103</td></tr>
+            <tr><td>XL</td><td>90–96</td><td>105</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:0.82rem;color:var(--muted);" data-i18n="sizeTip">لقصة أوفرسايز أوسع، تقدر تختار مقاسك المعتاد لأن القصّة مصممة واسعة بالفعل.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- My Orders Modal -->
+  <div id="ordersModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-head">
+        <h3 style="font-weight:900;" data-i18n="myOrders">طلباتي</h3>
+        <button type="button" class="h-btn" data-close="ordersModal">✕</button>
+      </div>
+      <div class="modal-body" id="myOrdersBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    // ====================================================
+    // إعدادات الاتصال بقاعدة بيانات Supabase (مفتاح عام فقط)
+    // ====================================================
+    const SUPABASE_URL = '[https://uxwcooywikbziszhfpcv.supabase.co](https://uxwcooywikbziszhfpcv.supabase.co)';
+    const SUPABASE_KEY = 'sb_publishable_AgdMWpVZrYSectSb3IlsKA_F0HcxYbP';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const CATEGORIES = [
+      { id: 'all',      ar: 'الكل',         en: 'All' },
+      { id: 'tshirts',  ar: 'تيشيرتات',     en: 'T-Shirts' },
+      { id: 'hoodies',  ar: 'هوديز',        en: 'Hoodies' },
+      { id: 'athletic', ar: 'ملابس رياضية', en: 'Athletic' },
+      { id: 'pants',    ar: 'بنطلونات',     en: 'Pants' },
+      { id: 'shorts',   ar: 'شورتات',       en: 'Shorts' }
+    ];
+
+    const GOVERNORATES = [
+      ['القاهرة', 'Cairo'], ['الجيزة', 'Giza'], ['الدقهلية', 'Dakahlia'], ['الإسكندرية', 'Alexandria'],
+      ['القليوبية', 'Qalyubia'], ['الشرقية', 'Sharqia'], ['الغربية', 'Gharbia'], ['المنوفية', 'Monufia'],
+      ['البحيرة', 'Beheira'], ['كفر الشيخ', 'Kafr El Sheikh'], ['دمياط', 'Damietta'], ['بورسعيد', 'Port Said'],
+      ['الإسماعيلية', 'Ismailia'], ['السويس', 'Suez'], ['الفيوم', 'Fayoum'], ['بني سويف', 'Beni Suef'],
+      ['المنيا', 'Minya'], ['أسيوط', 'Asyut'], ['سوهاج', 'Sohag'], ['قنا', 'Qena'],
+      ['الأقصر', 'Luxor'], ['أسوان', 'Aswan'], ['البحر الأحمر', 'Red Sea'], ['الوادي الجديد', 'New Valley'],
+      ['مطروح', 'Matrouh'], ['شمال سيناء', 'North Sinai'], ['جنوب سيناء', 'South Sinai']
+    ];
+
+    const COLOR_MAP = {
+      'أسود': '#181a1d', 'اسود': '#181a1d', 'black': '#181a1d',
+      'أبيض': '#f1f3f5', 'ابيض': '#f1f3f5', 'white': '#f1f3f5', 'أوف وايت': '#eae6dc', 'off-white': '#eae6dc',
+      'رمادي': '#6c757d', 'رصاصي': '#6c757d', 'grey': '#6c757d', 'gray': '#6c757d',
+      'فحمي': '#2f353b', 'charcoal': '#2f353b',
+      'زيتي': '#4b5b3e', 'olive': '#4b5b3e',
+      'كحلي': '#1e2c45', 'navy': '#1e2c45',
+      'بيج': '#d4c3a3', 'beige': '#d4c3a3', 'sand': '#d4c3a3', 'khaki': '#a89f81',
+      'عنابي': '#5c1f2e', 'burgundy': '#5c1f2e',
+      'أحمر': '#b91c1c', 'red': '#b91c1c',
+      'أزرق': '#1d4ed8', 'blue': '#1d4ed8',
+      'أخضر': '#15803d', 'green': '#15803d',
+      'بني': '#5c4033', 'brown': '#5c4033',
+      'أصفر': '#d4b200', 'yellow': '#d4b200',
+      'موف': '#6d28d9', 'purple': '#6d28d9'
+    };
+
+    const I18N = {
+      ar: {
+        searchPh: 'ابحث عن تيشيرت، هودي...',
+        sizeGuide: 'المقاسات',
+        myOrders: 'طلباتي',
+        cart: 'السلة',
+        heroSub: 'في Flex store دمجنا بين قصّات الـ Streetwear الثقيلة وخامات التمرين المرنة علشان تطلع من التمرين على الشارع بنفس الراحة والثبات والشياكة.',
+        shopDrop: 'تسوق الدروب الجديد ←',
+        browseAthletic: 'تصفح الرياضي',
+        stat1T: 'قطن 260 GSM', stat1S: 'ثبات عالي للقصّات الواسعة',
+        stat2T: 'خامات Dry-Fit', stat2S: 'تهوية ومرونة 4-Way Stretch',
+        stat3T: 'شحن كل المحافظات', stat3S: 'توصيل سريع داخل مصر',
+        latestDrops: 'أحدث الإصدارات',
+        addToCart: 'إضافة للسلة',
+        outOfStock: 'نفدت الكمية',
+        egp: 'ج.م',
+        emptyCart: 'السلة فاضية حالياً — أضف قطعة وابدأ طلبك.',
+        promoPh: 'كود الخصم',
+        apply: 'تطبيق',
+        promoApplied: 'تم تطبيق كود الخصم',
+        promoInvalid: 'كود الخصم غير صحيح',
+        subtotal: 'المجموع الفرعي',
+        discount: 'الخصم',
+        shipping: 'الشحن',
+        free: 'مجاني',
+        total: 'الإجمالي',
+        checkoutBtn: 'إتمام الطلب',
+        checkoutTitle: 'إتمام الطلب',
+        fullName: 'الاسم بالكامل *',
+        phone: 'رقم الموبايل *',
+        gov: 'المحافظة *',
+        address: 'العنوان بالتفصيل *',
+        addressPh: 'الشارع، رقم العمارة، الدور، الشقة، علامة مميزة',
+        notes: 'ملاحظات إضافية (اختياري)',
+        payMethod: 'طريقة الدفع *',
+        cod: 'الدفع عند الاستلام',
+        codDesc: 'ادفع نقداً عند استلام طلبك',
+        instapayDesc: 'حوّل المبلغ إلى حساب InstaPay التالي ثم أرسل التأكيد عبر واتساب أو انتظر مراجعتنا:',
+        wallet: 'محفظة إلكترونية',
+        walletDesc: 'حوّل المبلغ إلى رقم المحفظة التالي (فودافون / أورانج / e& / WE):',
+        confirmOrder: 'تأكيد الطلب الآن',
+        orderSuccessTitle: 'تم استلام طلبك بنجاح 🎉',
+        sendWa: 'إرسال تفاصيل الطلب على واتساب',
+        sizeTops: 'التيشيرتات والهوديز (سم)',
+        sizeBots: 'البنطلونات والشورتات (سم)',
+        sizeTip: 'لقصة أوفرسايز أوسع، تقدر تختار مقاسك المعتاد لأن القصّة مصممة واسعة بالفعل.',
+        footerTag: 'ملابس رياضية و Streetwear — مصر',
+        contactWa: 'تواصل واتساب',
+        adminLink: 'لوحة التحكم',
+        addedToast: 'تمت الإضافة إلى السلة ✓',
+        noProductsYet: 'لا توجد منتجات منشورة بعد — أضف منتجاتك من لوحة التحكم.',
+        goToAdmin: 'فتح لوحة التحكم',
+        noMatch: 'مفيش منتجات مطابقة لبحثك حالياً.',
+        noSavedOrders: 'لسه معملتش أي طلبات من الجهاز ده.',
+        copy: 'نسخ',
+        copied: 'تم النسخ ✓',
+        invalidPhone: 'اكتب رقم موبايل مصري صحيح (مثال: 010xxxxxxxx)',
+        noPayMethods: 'لا توجد طرق دفع مفعّلة حالياً من لوحة التحكم.'
+      },
+      en: {
+        searchPh: 'Search tees, hoodies...',
+        sizeGuide: 'Sizes',
+        myOrders: 'Orders',
+        cart: 'Cart',
+        heroSub: 'Flex store blends heavyweight streetwear cuts with flexible training fabrics so you move from gym to street in total comfort and presence.',
+        shopDrop: 'Shop New Drop →',
+        browseAthletic: 'Browse Athletic',
+        stat1T: '260 GSM Cotton', stat1S: 'Structured heavyweight drape',
+        stat2T: 'Dry-Fit Fabrics', stat2S: 'Breathable 4-Way Stretch',
+        stat3T: 'All Egypt Delivery', stat3S: 'Fast shipping nationwide',
+        latestDrops: 'Latest Drops',
+        addToCart: 'Add to Cart',
+        outOfStock: 'Sold Out',
+        egp: 'EGP',
+        emptyCart: 'Your cart is empty — add something you love.',
+        promoPh: 'Promo code',
+        apply: 'Apply',
+        promoApplied: 'Promo code applied',
+        promoInvalid: 'Invalid promo code',
+        subtotal: 'Subtotal',
+        discount: 'Discount',
+        shipping: 'Shipping',
+        free: 'Free',
+        total: 'Total',
+        checkoutBtn: 'Proceed to Checkout',
+        checkoutTitle: 'Checkout',
+        fullName: 'Full Name *',
+        phone: 'Mobile Number *',
+        gov: 'Governorate *',
+        address: 'Full Address *',
+        addressPh: 'Street, building, floor, apartment, landmark',
+        notes: 'Notes (Optional)',
+        payMethod: 'Payment Method *',
+        cod: 'Cash on Delivery',
+        codDesc: 'Pay cash when your order arrives',
+        instapayDesc: 'Transfer the total to the InstaPay handle below, then confirm via WhatsApp or await review:',
+        wallet: 'E-Wallet',
+        walletDesc: 'Transfer the total to the wallet number below (Vodafone / Orange / e& / WE):',
+        confirmOrder: 'Confirm Order',
+        orderSuccessTitle: 'Order Confirmed 🎉',
+        sendWa: 'Send Order Details on WhatsApp',
+        sizeTops: 'Tees & Hoodies (cm)',
+        sizeBots: 'Pants & Shorts (cm)',
+        sizeTip: 'Our oversized pieces are already cut relaxed — order your true size.',
+        footerTag: 'Athletic & Streetwear — Egypt',
+        contactWa: 'WhatsApp',
+        adminLink: 'Admin Panel',
+        addedToast: 'Added to cart ✓',
+        noProductsYet: 'No products published yet — add your first items from the admin dashboard.',
+        goToAdmin: 'Open Admin Panel',
+        noMatch: 'No products match your search.',
+        noSavedOrders: 'You have not placed any orders from this device yet.',
+        copy: 'Copy',
+        copied: 'Copied ✓',
+        invalidPhone: 'Enter a valid Egyptian mobile number (e.g. 010xxxxxxxx)',
+        noPayMethods: 'No payment methods are currently enabled.'
+      }
+    };
+
+    const state = {
+      lang: localStorage.getItem('flex_lang') || '',
+      theme: localStorage.getItem('flex_theme') || 'dark',
+      cat: 'all',
+      search: '',
+      products: [],
+      settings: {
+        store_name: 'Flex store',
+        default_lang: 'ar',
+        whatsapp_number: '',
+        shipping_fee: 70,
+        free_shipping_threshold: 1500,
+        promo_code: 'FLEX10',
+        promo_discount_percent: 10,
+        announcement_ar: 'شحن مجاني داخل مصر للطلبات فوق 1500 ج.م - استبدال مرن خلال 14 يوم - خصم 10% بكود FLEX10',
+        announcement_en: 'Free shipping in Egypt on orders over 1500 EGP - 14-day easy exchange - 10% off with code FLEX10',
+        cod_enabled: true,
+        instapay_enabled: false,
+        instapay_handle: '',
+        wallet_enabled: false,
+        wallet_number: ''
+      },
+      selections: {}, // { [productId]: { color, size } }
+      cart: [],
+      appliedPromo: '',
+      payMethod: 'cod',
+      loading: true
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || k;
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function safeUrl(u) {
+      const s = String(u || '').trim();
+      return (/^https?:\/\//i.test(s) || /^images\//i.test(s) || /^\.\/images\//i.test(s)) ? s : '';
+    }
+    function colorToHex(name) {
+      const raw = String(name || '').trim();
+      if (/^#[0-9a-fA-F]{3,6}$/.test(raw)) return raw;
+      return COLOR_MAP[raw.toLowerCase()] || COLOR_MAP[raw] || '#3a4048';
+    }
+    function isLightHex(hex) {
+      const h = hex.replace('#', '');
+      const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+      const r = parseInt(full.slice(0, 2), 16), g = parseInt(full.slice(2, 4), 16), b = parseInt(full.slice(4, 6), 16);
+      return (r * 299 + g * 587 + b * 114) / 1000 > 160;
+    }
+    function getApparelSvg(cat, colorName) {
+      const fill = colorToHex(colorName);
+      const light = isLightHex(fill);
+      const stroke = light ? '#22262a' : '#3a4149';
+      const logoFill = light ? '#111417' : '#ffffff';
+      const accent = '#c8ff00';
+      if (cat === 'hoodies') {
+        return `<svg viewBox="0 0 200 210" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">
+          <path d="M68 42 C68 18, 132 18, 132 42 L152 52 L182 104 L156 122 L144 98 L144
